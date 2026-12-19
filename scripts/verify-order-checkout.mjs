@@ -18,7 +18,7 @@ try{
   }
   await page.goto(origin+'/#constructor');await page.evaluate(()=>document.querySelector('#skip-intro')?.click());await page.waitForFunction(()=>!document.querySelector('#add-cart').disabled);
   await page.locator('#tab-cover').click();await page.evaluate(()=>{const m=document.querySelector('#model');m.value='5';m.dispatchEvent(new Event('change',{bubbles:true}));});await page.locator('#inscription').fill('Семья Проверкиных');await page.locator('#tab-extras').click();await page.locator('.extra input[value="box"]').check();await page.locator('#add-cart').click();await page.waitForFunction(()=>document.querySelector('#cart-count').textContent==='1');
-  await page.locator('#open-cart').click();await page.getByRole('button',{name:'Оформить заказ',exact:true}).click();await page.locator('#order-checkout').waitFor({state:'visible'});
+  await page.locator('#open-cart').click();await page.getByRole('button',{name:'Перейти к заявке',exact:true}).click();await page.locator('#order-checkout').waitFor({state:'visible'});
   if(method==='messenger')await page.locator('input[name=method][value=messenger]').check();
   else await page.locator('#order-checkout input[name=contact]').fill('@local_test_buyer');
   await page.locator('input[name=consent]').check();

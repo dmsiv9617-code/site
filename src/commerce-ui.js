@@ -1,4 +1,5 @@
 import {setupOrderCheckout} from './order-checkout.js';
+import {cartFieldLabels,cartCheckoutSummary} from './cart-summary.js';
 import './order-checkout.css';
 import {cartCover} from './album-presentation.js';
 import {supportsPaidExtras} from './extras.js';
@@ -12,7 +13,7 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
  if(!live){badge.hidden=true;badge.dataset.state='demo';return;}
  badge.dataset.state='loading';badge.textContent='Загружаем альбомы…';
  const origin=import.meta.env.VITE_WOOCOMMERCE_ORIGIN||location.origin;
- let orderCheckout=null;
+ let orderCheckout=null,currentSummary=null;
  const client=new StoreCart(origin);let product=null,nonce=null,busy=false,uploadedFile=null,fileId=null;
  const add=document.querySelector('#add-cart');add.disabled=true;
  function syncExtras(){
@@ -38,13 +39,14 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
  function textNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
  const amount=(minor,prices)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:prices.currency_code}).format(Number(minor)/10**prices.currency_minor_unit);
  function render(data) {
+  currentSummary=cartCheckoutSummary(data);
   const container=document.querySelector('#cart-items');container.replaceChildren();
   document.querySelector('#cart-count').textContent=data.items.reduce((n,x)=>n+x.quantity,0);
   for(const item of data.items) {
    const row=document.createElement('div');row.className='cart-item';
    const cover=cartCover(item,models);if(cover){const image=document.createElement('img');image.src=cover;image.alt='Обложка альбома — персонализация указана рядом';image.className='cart-cover';image.width=140;image.height=100;row.append(image);}
    const details=document.createElement('div');details.append(textNode('h3',item.name));
-   for(const field of item.item_data||[]) details.append(textNode('p',field.key+': '+field.value));
+   for(const label of cartFieldLabels(item.item_data)) details.append(textNode('p',label));
    const controls=document.createElement('div');controls.append(textNode('strong',amount(item.totals.line_total,item.prices)));
    const quantity=document.createElement('input');quantity.type='number';quantity.min='1';quantity.max='99';quantity.value=item.quantity;quantity.setAttribute('aria-label','Количество '+item.name);
    quantity.onchange=()=>mutate(()=>client.quantity(item.key,Number(quantity.value)));
@@ -94,7 +96,7 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
   // Checkout on backend host uses the same browser cookie session as /wp-json.
   const target=new URL(p.checkoutUrl);if(target.protocol!=='http:'&&target.protocol!=='https:')throw new Error('Некорректный checkout URL');
   checkout.href=target.href;
-  orderCheckout=setupOrderCheckout({button:checkout,config:p.orderCheckout,request:(path,body)=>json(path,{method:'POST',headers:{'Content-Type':'application/json','X-Woodbase-Nonce':nonce},body:JSON.stringify(body)}),onSaved:()=>{document.querySelector('#cart-count').textContent='0';mutate(()=>client.get());},onReset:()=>mutate(()=>client.get())});
+  orderCheckout=setupOrderCheckout({button:checkout,config:p.orderCheckout,getCartSummary:()=>currentSummary,request:(path,body)=>json(path,{method:'POST',headers:{'Content-Type':'application/json','X-Woodbase-Nonce':nonce},body:JSON.stringify(body)}),onSaved:()=>{document.querySelector('#cart-count').textContent='0';mutate(()=>client.get());},onReset:()=>mutate(()=>client.get())});
   models[5].name=p.name;models[5].subtitle=p.description;models[5].price=Number(p.price);
   if(p.images.length)models[5].photos=p.images;
   onProduct(p);refresh();window.dispatchEvent(new CustomEvent('woodbase-product',{detail:p}));

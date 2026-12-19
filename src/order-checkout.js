@@ -18,10 +18,10 @@ export function messengerLink(channel,text,order){
   return url.href;
  }catch{return null;}
 }
-export function setupOrderCheckout({button,config,request,onSaved,onReset}){
+export function setupOrderCheckout({button,config,request,onSaved,onReset,getCartSummary}){
  if(config?.version!==1)return;
  const dialog=document.createElement('dialog');dialog.className='order-checkout';dialog.id='order-checkout';dialog.setAttribute('aria-labelledby','order-checkout-title');
- dialog.innerHTML=`<form method="dialog" class="order-close"><button aria-label="Закрыть оформление">×</button></form><h2 id="order-checkout-title">Оформить заказ</h2><p class="order-intro">Сохраним комплектацию и согласуем макет, доставку и оплату в переписке.</p><form id="order-checkout-form"><fieldset class="order-methods"><legend>Как вам удобнее?</legend><label><input type="radio" name="method" value="callback" checked><span><strong>Оставить заказ на сайте</strong><small>Мастерская напишет вам</small></span></label><label><input type="radio" name="method" value="messenger"><span><strong>Написать в мессенджер</strong><small>Вы сами отправите описание и номер заказа</small></span></label></fieldset><label class="order-field">Способ связи<select name="channel"></select></label><label class="order-field order-contact">Ваш контакт<input name="contact" maxlength="160" autocomplete="off" placeholder="Имя пользователя и телефон"><small>Укажите контакт, по которому мастерская сможет вам написать</small></label><label class="order-consent"><input name="consent" type="checkbox" required><span>Даю согласие на обработку персональных данных для оформления заказа. <a class="order-consent-link" target="_blank" rel="noopener">Согласие</a> · <a class="order-privacy" target="_blank" rel="noopener">Политика конфиденциальности</a></span></label><p class="order-availability"></p><button type="submit" class="button order-submit">Сохранить заказ</button></form><div class="order-receipt" hidden></div><p class="order-result" role="status" aria-live="polite"></p>`;
+ dialog.innerHTML=`<form method="dialog" class="order-close"><button aria-label="Закрыть оформление">×</button></form><h2 id="order-checkout-title">Заявка на альбом</h2><p class="order-intro">Сейчас ничего не списывается. Макет, доставку и оплату согласуем в переписке.</p><form id="order-checkout-form"><div class="order-summary" hidden><span>Альбомы и дополнения, без доставки</span><strong></strong></div><fieldset class="order-methods"><legend>Как вам удобнее?</legend><label><input type="radio" name="method" value="callback" checked><span><strong>Оставить заявку на сайте</strong><small>Мастерская напишет вам</small></span></label><label><input type="radio" name="method" value="messenger"><span><strong>Написать в мессенджер</strong><small>Вы сами отправите описание и номер заказа</small></span></label></fieldset><label class="order-field">Способ связи<select name="channel"></select></label><label class="order-field order-contact">Ваш контакт<input name="contact" maxlength="160" autocomplete="off" placeholder="Имя пользователя и телефон"><small>Укажите контакт, по которому мастерская сможет вам написать</small></label><label class="order-consent"><input name="consent" type="checkbox" required><span>Даю согласие на обработку персональных данных для оформления заказа. <a class="order-consent-link" target="_blank" rel="noopener">Согласие</a> · <a class="order-privacy" target="_blank" rel="noopener">Политика конфиденциальности</a></span></label><p class="order-availability"></p><button type="submit" class="button order-submit">Отправить заявку</button></form><div class="order-receipt" hidden></div><p class="order-result" role="status" aria-live="polite"></p>`;
  document.body.append(dialog);
  // Legal links come from the installed, explicitly enabled server configuration.
  for(const [selector,value] of [['.order-privacy',config.privacyUrl],['.order-consent-link',config.consentUrl]]){
@@ -38,7 +38,7 @@ export function setupOrderCheckout({button,config,request,onSaved,onReset}){
   const options=callback?Object.entries(channelNames).map(([id,name])=>({id,name})):channels.map(x=>({id:x.id,name:channelNames[x.id]}));
   for(const x of options)select.add(new Option(x.name,x.id));if(options.some(x=>x.id===selected))select.value=selected;
   form.querySelector('.order-contact').hidden=!callback;contact.required=callback;
-  submit.textContent=callback?'Сохранить заказ':'Подготовить заказ для отправки';submit.disabled=busy||!options.length;
+  submit.textContent=callback?'Отправить заявку':'Подготовить заказ для отправки';submit.disabled=busy||!options.length;
   select.disabled=!options.length;
   form.querySelector('.order-availability').textContent=!callback&&!options.length?'Прямые чаты пока не подключены. Оставьте заказ на сайте — мастерская свяжется с вами.':'';
  }
@@ -65,10 +65,13 @@ export function setupOrderCheckout({button,config,request,onSaved,onReset}){
     const hint=document.createElement('p');hint.textContent='Выбранный чат сейчас недоступен. Заказ создан — скопируйте описание и номер для обращения в мастерскую.';receipt.append(hint);
    }
   }
-  const next=document.createElement('button');next.type='button';next.className='order-new';next.textContent='Оформить другой заказ';next.onclick=()=>{saved=null;requestId=null;button.textContent='Оформить заказ';onReset?.();try{sessionStorage.removeItem(key);}catch{}receipt.hidden=true;form.hidden=false;form.reset();result.textContent='Добавьте альбомы в корзину для нового заказа';update();dialog.close();};receipt.append(next);
+  const next=document.createElement('button');next.type='button';next.className='order-new';next.textContent='Оформить другой заказ';next.onclick=()=>{saved=null;requestId=null;button.textContent='Перейти к заявке';onReset?.();try{sessionStorage.removeItem(key);}catch{}receipt.hidden=true;form.hidden=false;form.reset();result.textContent='Добавьте альбомы в корзину для нового заказа';update();dialog.close();};receipt.append(next);
  }
- button.textContent='Оформить заказ';button.removeAttribute('href');button.setAttribute('role','button');button.setAttribute('tabindex','0');
+ button.textContent='Перейти к заявке';button.removeAttribute('href');button.setAttribute('role','button');button.setAttribute('tabindex','0');
  async function open(){
+  const summary=dialog.querySelector('.order-summary'),cart=getCartSummary?.();
+  summary.hidden=!cart;
+  summary.querySelector('strong').textContent=cart?.total??'';
   if(!dialog.open)dialog.showModal();
   if(saved){showOrder(saved);return;}
   if(requestId&&!busy){busy=true;submit.disabled=true;result.textContent='Проверяем сохранение заказа…';try{const recovered=await request('/orders/recover',{requestId});if(recovered.order)showOrder(recovered.order);result.textContent='';}catch{result.textContent='Не удалось проверить предыдущую попытку. Повторная отправка использует тот же номер запроса.';}finally{busy=false;update();}}
