@@ -392,4 +392,22 @@
 /* Файловый input: скрыт визуально, но доступен для активации через label на всех мобильных браузерах. */
 .visually-hidden-file{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
 
-.studio .extra-preview-button {display:block;margin:0 0 6px 24px;padding:8px 0;min-height:44px;font-size:13px;text-decoration:underline;text-underline-offset:3px;}
+.studio .extra-gift-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;border-bottom:1px solid var(--studio-line);font-size:12px;}
+.studio .extra-gift-row > .extra {display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:8px;margin:0;border:0;font-size:inherit;}
+.studio .extra-gift-row > .extra input {margin:0;}
+.studio .extra-gift-row > .extra > span:last-child {margin:0;color:inherit;}
+.studio .extra-gift-row > span {white-space:nowrap;color:#948064;font-variant-numeric:tabular-nums;}
+.studio .extra-preview-button {display:grid;place-items:center;position:relative;width:28px;height:26px;margin:0;padding:0;border:1px solid var(--studio-line);border-radius:8px;background:rgba(185,141,81,.12);color:inherit;cursor:pointer;}
+.studio .extra-preview-button::before {content:'';position:absolute;inset:-1px -5px;}
+.studio .extra-preview-button:hover {border-color:currentColor;background:rgba(185,141,81,.2);}
+.studio .extra-preview-button:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+@media(max-width:599px){
+ .studio .extra-gift-row {font-size:14px;margin:14px 0;}
+ .studio .extra-gift-row > .extra {grid-template-columns:16px minmax(0,1fr);gap:10px;padding-left:4px;}
+ .studio .extra-gift-row > span {font-size:12px;}
+}
+@media(min-width:600px) and (min-height:560px){
+ .studio .extra-gift-row {font-size:11px;}
+ .studio .extra-gift-row > .extra {padding:8px 0;line-height:1.35;}
+ .studio .extra-gift-row > span {font-size:9px;}
+}

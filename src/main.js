@@ -170,12 +170,20 @@ const giftOption=stepPanels.extras.querySelector('.extra input[value="box"]')?.c
 if(giftOption) {
  const previewButton=document.createElement('button');
  previewButton.type='button';
- previewButton.className='text-link extra-preview-button';
- previewButton.textContent='Посмотреть упаковку';
+ previewButton.className='extra-preview-button';
+ previewButton.setAttribute('aria-label','Посмотреть упаковку');
+ previewButton.title='Посмотреть упаковку';
+ previewButton.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1"/><path d="m4 17 4-4 3 3 4-5 5 5"/></svg>';
  previewButton.setAttribute('aria-haspopup','dialog');
  previewButton.dataset.zoomSrc='/extra-previews/woodbase-gift-wrap.webp';
  previewButton.dataset.zoomCaption='Подарочная упаковка';
- giftOption.after(previewButton);
+ const giftRow=document.createElement('div');
+ giftRow.className='extra-gift-row';
+ const giftPrice=giftOption.lastElementChild;
+ giftPrice.id='gift-option-price';
+ giftOption.querySelector('input').setAttribute('aria-describedby',giftPrice.id);
+ giftOption.before(giftRow);
+ giftRow.append(giftOption,previewButton,giftPrice);
 }
 optionsNode.append(stepPanels.inscription);
 // Keep native controls as the source of truth for existing projects and cart logic.
