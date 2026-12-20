@@ -5,7 +5,7 @@ import {cartCover} from './album-presentation.js';
 import {supportsPaidExtras} from './extras.js';
 import {commerceError} from './commerce-errors.js';
 import {albumIds, configurationFromState, StoreCart} from './commerce.js';
-export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile}) {
+export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile,setConstructorCartReady}) {
  const live=import.meta.env.VITE_COMMERCE_MODE==='woocommerce';
  const status=document.querySelector('#cart-status');
  const badge=document.createElement('p');badge.className='control-hint commerce-mode';badge.setAttribute('role','status');
@@ -40,6 +40,7 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
  const amount=(minor,prices)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:prices.currency_code}).format(Number(minor)/10**prices.currency_minor_unit);
  function render(data) {
   currentSummary=cartCheckoutSummary(data);
+  if(!data.items.length)setConstructorCartReady(false);
   const container=document.querySelector('#cart-items');container.replaceChildren();
   document.querySelector('#cart-count').textContent=data.items.reduce((n,x)=>n+x.quantity,0);
   for(const item of data.items) {
@@ -63,6 +64,7 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
  // Existing demo handler is replaced, never mix local drafts into a server cart.
  add.onclick=async()=>{
   if(busy||!product)return;busy=true;add.disabled=true;document.querySelector('#mascot-success').hidden=true;
+  setConstructorCartReady(false);
   status.textContent='Сохраняем альбом…';
   try {
    const state=structuredClone(getState());
@@ -86,8 +88,10 @@ export function setupCommerce({getState,models,refresh,onProduct,getOriginalFile
     }
    }
    const config=configurationFromState(state,selected.id,state.image?fileId:null);
-   render(await client.add(config,crypto.randomUUID()));
+   const cart=await client.add(config,crypto.randomUUID());
+   render(cart);
    status.textContent='Альбом добавлен в корзину';
+   setConstructorCartReady(cart.items.length>0);
   } catch(e){fail(e);}finally{busy=false;syncExtras();}
  };
  Promise.all([json('/product'),json('/session')]).then(async([p,s])=>{
