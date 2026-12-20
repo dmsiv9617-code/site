@@ -221,6 +221,32 @@ const stepActions=document.createElement('div');stepActions.className='step-acti
 document.querySelector('#add-cart').textContent='Добавить в заказ';
 optionsNode.insertAdjacentHTML('beforeend','<div class="draft-actions"><p id="draft-status" role="status"></p></div>');
 document.querySelector('.price-row > span').textContent='Стоимость альбома';
+const mobileStepMedia=matchMedia('(max-width:599px)');
+const mobileStepAction=document.createElement('div');
+mobileStepAction.id='studio-mobile-action';
+mobileStepAction.className='studio-mobile-action';
+mobileStepAction.hidden=true;
+mobileStepAction.innerHTML='<div class="studio-mobile-total"><span>Стоимость альбома</span><strong id="studio-mobile-price"></strong></div><button id="studio-mobile-next" class="button" type="button">Далее <span aria-hidden="true">→</span></button>';
+optionsNode.append(mobileStepAction);
+mobileStepAction.querySelector('button').addEventListener('click',()=>setStep(stepDefinitions[1].id,true));
+let mobileActionFrame=0;
+function refreshMobileStepAction() {
+ if(!mobileStepMedia.matches||activeStep!==stepDefinitions[0].id) {mobileStepAction.hidden=true;return;}
+ const visibleHeight=window.visualViewport?.height||innerHeight;
+ const top=studio.getBoundingClientRect().top;
+ const nextTop=stepActions.getBoundingClientRect().top;
+ mobileStepAction.hidden=top>=visibleHeight*.48||nextTop<=visibleHeight-76;
+}
+function queueMobileStepAction() {
+ if(mobileActionFrame)return;
+ mobileActionFrame=requestAnimationFrame(()=>{mobileActionFrame=0;refreshMobileStepAction();});
+}
+window.addEventListener('scroll',queueMobileStepAction,{passive:true});
+window.addEventListener('resize',queueMobileStepAction,{passive:true});
+window.visualViewport?.addEventListener('resize',queueMobileStepAction,{passive:true});
+mobileStepMedia.addEventListener('change',refreshMobileStepAction);
+new ResizeObserver(queueMobileStepAction).observe(optionsNode);
+
 function setStep(id, focus=false) {
  if(!stepPanels[id])id='binding';
  activeStep=id;const index=stepDefinitions.findIndex(step=>step.id===id);
@@ -230,6 +256,7 @@ function setStep(id, focus=false) {
  document.querySelector('#step-next').hidden=index===stepDefinitions.length-1;
  document.querySelector('#step-next').textContent='Далее';
  document.querySelector('#add-cart').hidden=index!==stepDefinitions.length-1;
+ refreshMobileStepAction();
  if(focus) {
   document.querySelector('[data-step="'+id+'"]').focus({preventScroll:true});
   wizardNode.scrollTop=0;
@@ -350,7 +377,9 @@ function renderPreview() {
   toggle.setAttribute('aria-expanded', String(state.page > 0));
   document.querySelector('#prev-page').disabled = state.page === 0;
   document.querySelector('#next-page').disabled = state.page === 3;
-  document.querySelector('#price').textContent = money(total());
+  const displayedPrice=money(total());
+  document.querySelector('#price').textContent=displayedPrice;
+  document.querySelector('#studio-mobile-price').textContent=displayedPrice;
   document.querySelector('.price-row>span').textContent=state.extras.some(id=>!includedExtras.has(id))?(commerceProduct&&!supportsPaidExtras(commerceProduct,state.extras)?'Расчёт по согласованным ценам':'Стоимость комплекта'):'Стоимость альбома';
   document.querySelector('#color-name').textContent = colors[state.color].name;
   document.querySelector('#price-breakdown').innerHTML = `<div class="kit-selection"><strong>${escape(model.name)}</strong><span>${colors[state.color].name} · ${leatherName(state.leather)} кожа · ${bindings.find(b => b.id === state.binding).name}</span></div><h4>В базовый комплект входит</h4><ul class="kit-list"><li><span class="kit-number" aria-hidden="true">01</span><div><strong>Стикеры для взрослых</strong><span>2 листа формата А5</span></div></li><li><span class="kit-number" aria-hidden="true">02</span><div><strong>Чёрные уголки для крепления фото</strong><span>5 листов · 510 шт. — для 127 фото</span></div></li><li><span class="kit-number" aria-hidden="true">03</span><div><strong>Маркеры для оформления</strong><span>2 маркера: золотой и серебряный</span></div></li></ul>${extras.filter(e => !includedExtras.has(e.id) && state.extras.includes(e.id)).map(e => `<p class="kit-optional">${e.name} — ${money(e.price)}</p>`).join('')}`;

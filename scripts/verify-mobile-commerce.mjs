@@ -29,6 +29,44 @@ await page.route('**/wp-json/**',async route=>{
 try{
  await page.goto(origin+'/#constructor');await page.evaluate(()=>document.querySelector('#skip-intro')?.click());
  await page.waitForFunction(()=>!document.querySelector('#add-cart').disabled);
+ await page.locator('#tab-binding').click();
+ const mobileNext=page.locator('#studio-mobile-next');
+ if(mobile&&width<=599){
+  const showDock=async()=>{
+   await page.evaluate(()=>{
+    const next=document.querySelector('#step-next').getBoundingClientRect();
+    window.scrollTo({top:window.scrollY+next.top-innerHeight-65,behavior:'instant'});
+   });
+   await page.waitForFunction(()=>document.querySelector('#studio-mobile-action')?.hidden===false);
+  };
+  await showDock();
+  const r=await mobileNext.boundingBox();
+  assert.ok(r&&r.height>=44&&r.y>=0&&r.y+r.height<=height,'Next must fit on the mobile screen');
+  assert.equal(await page.locator('#studio-mobile-price').innerText(),await page.locator('#price').innerText());
+  await page.screenshot({path:`work/mobile-fixes/constructor-next-${width}.png`});
+  await page.locator('[data-studio-binding="woven"]').click();
+  assert.equal(await page.locator('#binding').inputValue(),'woven');
+  assert.equal(await page.locator('#studio-mobile-price').innerText(),await page.locator('#price').innerText());
+  await page.evaluate(()=>{
+   const next=document.querySelector('#step-next').getBoundingClientRect();
+   window.scrollTo({top:window.scrollY+next.top-innerHeight+100,behavior:'instant'});
+  });
+  await page.waitForFunction(()=>document.querySelector('#studio-mobile-action').hidden);
+  await showDock();
+  await page.locator('#open-cart').evaluate(el=>el.click());await page.locator('#cart[open]').waitFor();
+  assert.ok(await mobileNext.isHidden(),'cart must take precedence');
+  await page.keyboard.press('Escape');
+  await showDock();
+  await mobileNext.click();
+  assert.equal(await page.locator('#tab-cover').getAttribute('aria-selected'),'true');
+  assert.ok(await mobileNext.isHidden(),'only the first step has this action');
+  assert.equal(await page.locator('#binding').inputValue(),'woven','Continue retains selected materials');
+  await page.locator('#tab-binding').click();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>document.querySelector('#studio-mobile-action').hidden);
+ }else{
+  assert.ok(await mobileNext.isHidden(),'desktop should keep original actions');
+ }
  await page.locator('#tab-extras').click();
  await page.locator('.extra input[value="box"]').check();
  assert.ok(await page.locator('#add-cart').isDisabled(),'old backend cannot accept unpaid additions');
